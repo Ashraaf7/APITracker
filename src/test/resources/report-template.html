@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Intelligence Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            gap: 24px;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 24px;
+            padding-left: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover { background: var(--primary-light); color: var(--primary); }
+        .nav-item.active { background: var(--primary); color: white; shadow: 0 2px 4px rgba(37,99,235,0.2); }
+
+        /* CONTENT */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            min-width: 0;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h2 { margin: 0; font-size: 1.25rem; }
+
+        /* SEARCH INPUT */
+        .search-wrapper { position: relative; width: 100%; margin-bottom: 20px; }
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        .search-input:focus { outline: none; border-color: var(--primary); }
+
+        /* DATA TABLE */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 14px;
+            background: #f1f5f9;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .data-table tr:hover td { background: #f8fafc; }
+
+        /* BADGES & PILLS */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            min-width: 55px;
+        }
+        .GET { background: var(--success); }
+        .POST { background: var(--primary); }
+        .PUT { background: var(--warning); }
+        .DELETE { background: var(--danger); }
+        .OPTIONS { background: #64748b; }
+
+        /* NEW: Mini Badges for Warnings */
+        .mini-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; border: 1px solid; margin-right:4px; display:inline-block;}
+        .mini-badge.warning { background: #fffbeb; color: #b45309; border-color: #fcd34d; }
+        .mini-badge.danger { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+
+        /* DETAILS ROW */
+        .details-row { display: none; }
+        .details-cell {
+            background: #f8fafc;
+            padding: 20px;
+            white-space: normal !important;
+            border-left: 4px solid var(--primary);
+        }
+
+        /* NEW: Error Box */
+        .error-box {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.85rem;
+            color: #991b1b;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .pill {
+            display: inline-block;
+            background: white;
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-main);
+            margin: 0 4px 4px 0;
+        }
+
+        /* GRAPH CONTAINER */
+        #mermaid-graph {
+            overflow: auto;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .btn-expand {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+        .text-mono { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; color: #475569; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="brand">API Tracker</div>
+    <div class="nav-item active" onclick="switchTab('dashboard', this)">
+        <span>📊</span> API Dashboard
+    </div>
+    <div class="nav-item" onclick="switchTab('pages', this)">
+        <span>📄</span> Page Analysis
+    </div>
+    <div class="nav-item" onclick="switchTab('graph', this)">
+        <span>🕸️</span> Service Map
+    </div>
+    <div class="nav-item" onclick="switchTab('changes', this)">
+        <span>⚠️</span> Regressions
+    </div>
+</div>
+
+<div class="main-content">
+
+    <div id="dashboard" class="view">
+        <div class="card">
+            <div class="card-header">
+                <h2>Live Traffic Analysis</h2>
+                <span style="font-size:0.9rem; color:var(--text-muted)">Real-time Capture</span>
+            </div>
+            <div class="search-wrapper">
+                <input type="text" id="search-api" class="search-input" placeholder="Type to filter APIs..." onkeyup="renderApiTable()">
+            </div>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th style="width: 80px;">Method</th>
+                    <th style="width: 45%;">Endpoint</th>
+                    <th style="width: 15%;">Latency</th>
+                    <th style="width: 25%;">Impact</th>
+                </tr>
+                </thead>
+                <tbody id="api-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="pages" class="view" style="display:none;">
+        <div class="card">
+            <div class="card-header">
+                <h2>Page Dependencies</h2>
+            </div>
+            <div class="search-wrapper">
+                <input type="text" id="search-page" class="search-input" placeholder="Type to filter Pages..." onkeyup="renderPageTable()">
+            </div>
+
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th style="width: 30%;">Page Title</th>
+                    <th style="width: 40%;">URL Path</th>
+                    <th style="width: 30%;">API Usage</th>
+                </tr>
+                </thead>
+                <tbody id="page-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="graph" class="view" style="display:none;">
+        <div class="card">
+            <h2>Service Dependency Map</h2>
+            <div id="mermaid-graph">Loading Graph...</div>
+        </div>
+    </div>
+
+    <div id="changes" class="view" style="display:none;">
+        <div class="card">
+            <h2>Baseline Comparison</h2>
+            <div id="diff-list" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const DATA = %JSON_DATA%;
+    const CHANGES = %JSON_CHANGES%;
+
+    mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
+
+    function switchTab(id, navEl) {
+        document.querySelectorAll('.view').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(id).style.display = 'block';
+        navEl.classList.add('active');
+
+        if(id === 'graph') setTimeout(renderGraph, 100);
+    }
+
+    function toggleRow(id) {
+        const row = document.getElementById(id);
+        row.style.display = row.style.display === 'table-row' ? 'none' : 'table-row';
+    }
+
+    function safeDecode(url) {
+        try { return decodeURIComponent(url); } catch (e) { return url; }
+    }
+
+    // --- RENDER API TABLE (UPDATED FOR FEATURES 1-4) ---
+    function renderApiTable() {
+        const q = document.getElementById('search-api').value.toLowerCase();
+        let html = '';
+
+        DATA.forEach((api, idx) => {
+            if(!api.url.toLowerCase().includes(q)) return;
+
+            const fullUrl = safeDecode(api.url);
+            const displayUrl = fullUrl.split('?')[0];
+
+            // 1. SLA Logic (Green/Orange/Red)
+            let latencyColor = 'var(--success)';
+            let slaBadge = '';
+            if (api.slaFail > 0) {
+                 latencyColor = 'var(--danger)';
+                 slaBadge = '<span style="font-size:0.7rem; color:var(--danger);">⚠ Critical</span>';
+            } else if (api.slaWarn > 0) {
+                 latencyColor = 'var(--warning)';
+                 slaBadge = '<span style="font-size:0.7rem; color:var(--warning);">⚠ Slow</span>';
+            }
+
+            // 2. Status Badges (Duplicates & Errors)
+            let statusBadges = '';
+            if (api.duplicates > 0) statusBadges += `<span class="mini-badge warning">⚡ ${api.duplicates} Duplicates</span> `;
+            if (api.errors && api.errors.length > 0) statusBadges += `<span class="mini-badge danger">🔥 ${api.errors.length} Errors</span> `;
+
+            html += `
+            <tr>
+                <td><span class="badge ${api.method}">${api.method}</span></td>
+                <td class="text-mono" title="${fullUrl}">
+                    ${displayUrl}
+                    <div style="margin-top:4px;">${statusBadges}</div>
+                </td>
+                <td style="color:${latencyColor}; font-weight:bold;">
+                    ${api.avgTime.toFixed(0)} ms
+                    ${api.maxTime > 1000 ? '<br><span style="font-size:0.7rem; color:#94a3b8">Max: ' + api.maxTime + 'ms</span>' : ''}
+                    <div>${slaBadge}</div>
+                </td>
+                <td>
+                    <button class="btn-expand" onclick="toggleRow('d-${idx}')">
+                        ${api.count} Calls ▼
+                    </button>
+                </td>
+            </tr>
+            <tr id="d-${idx}" class="details-row">
+                <td colspan="4" class="details-cell">
+                    ${api.errors && api.errors.length > 0 ?
+                        `<div class="error-box"><strong>❌ Error Details (Latest 5):</strong><br>${api.errors.map(e => `<div>${e}</div>`).join('<hr style="border:0; border-top:1px dashed #fecaca; margin:5px 0;">')}</div>`
+                        : ''}
+
+                    <strong>Full URL:</strong> <a href="${fullUrl}" target="_blank">${fullUrl}</a><br><br>
+                    <strong>Impacted Pages:</strong><br>
+                    ${api.pages.map(p => `<span class="pill" title="${p.url}">${p.title}</span>`).join('')}
+                </td>
+            </tr>`;
+        });
+        document.getElementById('api-list').innerHTML = html;
+    }
+
+    // --- RENDER PAGE TABLE ---
+    function renderPageTable() {
+        const q = document.getElementById('search-page').value.toLowerCase();
+        const pageMap = new Map();
+
+        DATA.forEach(api => {
+            api.pages.forEach(p => {
+                const key = p.url;
+                if(!pageMap.has(key)) pageMap.set(key, { title: p.title, url: p.url, apis: [] });
+                pageMap.get(key).apis.push(api);
+            });
+        });
+
+        let html = '';
+        let idx = 0;
+
+        pageMap.forEach(page => {
+            if(!page.title.toLowerCase().includes(q) && !page.url.toLowerCase().includes(q)) return;
+            idx++;
+
+            html += `
+            <tr>
+                <td style="font-weight:600">${page.title}</td>
+                <td class="text-mono" title="${page.url}">${page.url}</td>
+                <td>
+                    <button class="btn-expand" onclick="toggleRow('p-${idx}')">
+                        ${page.apis.length} API Calls ▼
+                    </button>
+                </td>
+            </tr>
+            <tr id="p-${idx}" class="details-row">
+                <td colspan="3" class="details-cell">
+                    ${page.apis.map(a => `
+                        <div style="margin-bottom:4px;">
+                            <span class="badge ${a.method}" style="font-size:0.65rem; min-width:40px; margin-right:5px;">${a.method}</span>
+                            <span class="text-mono" style="font-size:0.85rem;">${safeDecode(a.url.split('?')[0])}</span>
+                            ${a.duplicates > 0 ? '<span style="font-size:0.7rem; color:orange;">(⚡' + a.duplicates + ')</span>' : ''}
+                        </div>
+                    `).join('')}
+                </td>
+            </tr>`;
+        });
+        document.getElementById('page-list').innerHTML = html;
+    }
+
+    // --- RENDER GRAPH (FIXED) ---
+    function renderGraph() {
+        const el = document.getElementById('mermaid-graph');
+        el.removeAttribute('data-processed');
+        el.innerHTML = '';
+
+        let graph = "graph LR;\n";
+        let limit = 0;
+
+        DATA.forEach((api, i) => {
+            if(limit > 60) return;
+            limit++;
+
+            let path = "/";
+            try {
+                path = decodeURIComponent(new URL(api.url).pathname);
+            } catch(e) {
+                path = safeDecode(api.url.split('?')[0]);
+            }
+
+            if (path === "/" || path === "") path = "/ (Base)";
+            if(path.length > 35) path = ".." + path.slice(-33);
+
+            let safeLabel = `${api.method} ${path}`.replace(/["]/g, "'");
+            const apiNodeId = "API" + i;
+
+            // highlight node if error
+            let styles = "";
+            if (api.errors && api.errors.length > 0) styles = "fill:#fee2e2,stroke:#ef4444,stroke-width:2px";
+            else styles = "fill:#e0f2fe,stroke:#0284c7,stroke-width:2px";
+
+            graph += `${apiNodeId}["${safeLabel}"]:::apiNode;\n`;
+            if (api.errors && api.errors.length > 0) graph += `style ${apiNodeId} fill:#fee2e2,stroke:#ef4444;\n`;
+
+            api.pages.forEach((p, j) => {
+                let pageNodeId = "PG_" + p.title.replace(/[^a-zA-Z0-9]/g, "");
+                let pageLabel = p.title.replace(/["]/g, "'");
+                graph += `${pageNodeId}("${pageLabel}") --> ${apiNodeId};\n`;
+            });
+        });
+
+        graph += "classDef apiNode fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,rx:5,ry:5;\n";
+        el.innerHTML = graph;
+        try { mermaid.init(undefined, el); } catch(e) { console.error(e); }
+    }
+
+    // --- RENDER DIFF ---
+    function renderDiff() {
+         let html = CHANGES.length === 0 ? '<div style="padding:20px; text-align:center; color:var(--success);">✅ No Regressions Detected</div>' : '';
+         CHANGES.forEach(c => {
+             let color = c.severity === 'ERROR' ? 'var(--danger)' : 'var(--warning)';
+             html += `<div style="padding:15px; border-left:4px solid ${color}; background:#fff; margin-bottom:10px; border-radius:4px; border:1px solid var(--border);">
+                <strong style="color:${color}">${c.type}</strong>: ${c.msg}
+             </div>`;
+         });
+         document.getElementById('diff-list').innerHTML = html;
+    }
+
+    renderApiTable();
+    renderPageTable();
+    renderDiff();
+</script>
+</body>
+</html>
